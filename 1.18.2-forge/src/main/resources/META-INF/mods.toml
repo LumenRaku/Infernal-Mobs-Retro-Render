@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="All rights reserved"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+logoFile="logo.png"
+credits="Addon for AtomicStryker's Infernal Mobs by AtomicStryker: https://www.curseforge.com/minecraft/mc-mods/atomicstrykers-infernal-mobs"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/infernal-mobs-retro-render"
+description='''
+Recreates the classic 1.12.2 rendering of AtomicStryker's Infernal Mobs.
+'''
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="[40,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.18.2,1.19)"
+    ordering="NONE"
+    side="BOTH"
+
+# Presence check only - no version range, so Infernal Mobs updates never block loading.
+[[dependencies.${mod_id}]]
+    modId="infernalmobs"
+    mandatory=true
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"

@@ -1,0 +1,13 @@
+{
+  "imclassicrender.config.title": "Infernal Mobs Retro Render",
+  "imclassicrender.config.note": "Glow only shows with a shader pack",
+  "key.imclassicrender.config": "Open Retro Render Settings",
+  "key.categories.imclassicrender": "Infernal Mobs Retro Render",
+  "imclassicrender.config.glow": "Fallback Glow",
+  "imclassicrender.config.glowAlpha": "Glow Strength: %s",
+  "imclassicrender.config.shaderGlow": "Shader Glow",
+  "imclassicrender.config.shaderGlow.off": "Off",
+  "imclassicrender.config.shaderGlow.soft": "Soft",
+  "imclassicrender.config.shaderGlow.strong": "Strong",
+  "imclassicrender.config.reset": "Reset to Defaults"
+}
