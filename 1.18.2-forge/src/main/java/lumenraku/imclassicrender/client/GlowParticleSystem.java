@@ -23,9 +23,8 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 
 /**
- * Draws our own spell-particle look-alikes: a plain translucent base pass, tagged under shader packs as a vanilla
- * glowing entity so the pack lights it natively (ShaderGlow), plus a fallback emissive pass like BlightMob's fire
- * when tagging is unavailable ({@link GlowPasses}). Without shaders they are full-bright.
+ * Draws our own spell-particle look-alikes. Under a shader pack {@link GlowPasses} picks how they glow; without
+ * shaders they are simply full-bright.
  * 1.18.2 differences: drawn at AFTER_CUTOUT_BLOCKS, sprites are particle/effect_N, and the fallback glow uses
  * {@link GlowRenderTypes#EMISSIVE} because entityTranslucentEmissive does not exist yet.
  */
@@ -93,21 +92,26 @@ public final class GlowParticleSystem {
         PassDrawer drawer = new PassDrawer() {
             @Override
             public void drawBase() {
-                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), 1.0F);
+                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), 1.0F, 1.0F);
+            }
+
+            @Override
+            public void drawBlend(float alpha, float tint) {
+                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), alpha, tint);
             }
 
             @Override
             public void drawEmissive(float alpha) {
-                drawPass(GlowRenderTypes.EMISSIVE, alpha);
+                drawPass(GlowRenderTypes.EMISSIVE, alpha, 1.0F);
             }
 
-            private void drawPass(RenderType type, float alpha) {
+            private void drawPass(RenderType type, float alpha, float tint) {
                 MultiBufferSource.BufferSource buffers =
                         MultiBufferSource.immediate(Tesselator.getInstance().getBuilder());
                 VertexConsumer consumer = buffers.getBuffer(type);
                 QuadBuilder.build(PARTICLES.pool(), partialTick, cam.x, cam.y, cam.z, rot.i(), rot.j(), rot.k(),
                         rot.r(), frameUv, alpha, (x, y, z, r, g, b, a, u, v) -> consumer.vertex(matrix, x, y, z)
-                                .color(r, g, b, a)
+                                .color(r * tint, g * tint, b * tint, a)
                                 .uv(u, v)
                                 .overlayCoords(OverlayTexture.NO_OVERLAY)
                                 .uv2(LightTexture.FULL_BRIGHT)
@@ -116,7 +120,7 @@ public final class GlowParticleSystem {
                 buffers.endBatch();
             }
         };
-        GlowPasses.render(IrisCompat.isShaderPackInUse(), ClientConfig.shaderGlow(), ClientConfig.glowEnabled(),
-                ClientConfig.glowAlpha(), ShaderTagger.IRIS, drawer);
+        GlowPasses.render(IrisCompat.isShaderPackInUse(), IrisCompat.packName(), ClientConfig.strength(),
+                ClientConfig.fallbackAlpha(), ShaderTagger.IRIS, drawer);
     }
 }

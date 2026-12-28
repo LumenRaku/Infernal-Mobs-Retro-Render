@@ -3,11 +3,14 @@
   "imclassicrender.config.note": "발광은 쉐이더팩을 켰을 때만 보입니다",
   "key.imclassicrender.config": "Retro Render 설정 열기",
   "key.categories.imclassicrender": "Infernal Mobs Retro Render",
-  "imclassicrender.config.glow": "대체 발광",
-  "imclassicrender.config.glowAlpha": "발광 세기: %s",
+  "imclassicrender.config.strength": "발광 세기: %s",
+  "imclassicrender.config.fallbackGlow": "대체 발광",
+  "imclassicrender.config.fallbackGlow.tooltip": "공식 지원하지 않는 쉐이더팩에서 써 볼 만한 실험 기능입니다. 간단한 발광을 덧입히며, 번지거나 색이 다르게 보일 수 있습니다.\n\n이 옵션 때문에 렌더링 버그가 생기면 끄세요.\n\nComplementary와 BSL에서는 쉐이더 발광을 끄면 쓸 수 있지만, 전용 발광이 더 좋습니다.",
   "imclassicrender.config.shaderGlow": "쉐이더 발광",
   "imclassicrender.config.shaderGlow.off": "끔",
   "imclassicrender.config.shaderGlow.soft": "약하게",
+  "imclassicrender.config.shaderGlow.normal": "보통",
   "imclassicrender.config.shaderGlow.strong": "강하게",
+  "imclassicrender.config.shaderGlow.manual": "수동",
   "imclassicrender.config.reset": "기본값으로"
 }

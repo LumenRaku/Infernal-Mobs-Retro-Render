@@ -5,33 +5,33 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class ShaderGlowTest {
-    @Test void modesBorrowVanillaEntityIds() {
-        assertNull(ShaderGlow.Mode.OFF.entityPath());
-        assertEquals("entity_flame", ShaderGlow.Mode.SOFT.entityPath());
-        assertEquals("experience_orb", ShaderGlow.Mode.STRONG.entityPath());
+    @Test void presetsIgnoreTheManualValue() {
+        assertEquals(0.0, ShaderGlow.Mode.OFF.strength(0.7));
+        assertEquals(0.5, ShaderGlow.Mode.SOFT.strength(0.7));
+        assertEquals(1.0, ShaderGlow.Mode.NORMAL.strength(0.7));
+        assertEquals(2.0, ShaderGlow.Mode.STRONG.strength(0.7));
     }
 
-    @Test void taggedWhenShaderOnAndPackKnowsTheId() {
-        ShaderGlow.Plan plan = ShaderGlow.plan(true, 50072, true);
-        assertEquals(50072, plan.baseEntityId());
-        assertFalse(plan.overlay()); // shader glow replaces the blurry emissive overlay
+    @Test void manualUsesItsValueWithinRange() {
+        assertEquals(0.7, ShaderGlow.Mode.MANUAL.strength(0.7));
+        assertEquals(0.0, ShaderGlow.Mode.MANUAL.strength(-1));
+        assertEquals(2.0, ShaderGlow.Mode.MANUAL.strength(9));
     }
 
-    @Test void fallsBackToOverlayWhenPackLacksTheId() {
-        ShaderGlow.Plan plan = ShaderGlow.plan(true, -1, true);
-        assertEquals(-1, plan.baseEntityId());
-        assertTrue(plan.overlay());
+    @Test void fallbackIsIndependentOfTheOffPreset() {
+        assertEquals(1.0F, ShaderGlow.Mode.OFF.fallbackAlpha(true, 0.7));
+        assertEquals(0.5F, ShaderGlow.Mode.SOFT.fallbackAlpha(true, 0.7));
+        assertEquals(1.0F, ShaderGlow.Mode.STRONG.fallbackAlpha(true, 0.7));
+        assertEquals(0.7F, ShaderGlow.Mode.MANUAL.fallbackAlpha(true, 0.7));
+        assertEquals(0.0F, ShaderGlow.Mode.MANUAL.fallbackAlpha(true, 0.0));
+        for (ShaderGlow.Mode mode : ShaderGlow.Mode.values()) {
+            assertEquals(0.0F, mode.fallbackAlpha(false, 0.7));
+        }
     }
 
-    @Test void overlayFollowsGlowToggleInFallback() {
-        assertFalse(ShaderGlow.plan(true, -1, false).overlay());
-        assertFalse(ShaderGlow.plan(false, -1, false).overlay());
-        assertTrue(ShaderGlow.plan(false, -1, true).overlay());
-    }
-
-    @Test void neverTagsWithoutShaderPack() {
-        ShaderGlow.Plan plan = ShaderGlow.plan(false, 50072, true);
-        assertEquals(-1, plan.baseEntityId());
-        assertTrue(plan.overlay());
+    @Test void onlyManualUnlocksTheSlider() {
+        for (ShaderGlow.Mode mode : ShaderGlow.Mode.values()) {
+            assertEquals(mode == ShaderGlow.Mode.MANUAL, mode.adjustable());
+        }
     }
 }

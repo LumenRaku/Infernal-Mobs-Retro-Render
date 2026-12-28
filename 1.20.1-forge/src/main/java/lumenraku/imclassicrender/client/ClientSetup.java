@@ -27,6 +27,7 @@ public final class ClientSetup {
                 "net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings",
                 "net.irisshaders.iris.shaderpack.materialmap.NamespacedId",
                 "net.irisshaders.iris.uniforms.CapturedRenderingState");
+        IrisCompat.useIrisClass("net.irisshaders.iris.Iris");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                 () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new ConfigScreen(parent)));

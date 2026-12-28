@@ -22,9 +22,8 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * Draws our own spell-particle look-alikes: a plain translucent base pass, tagged under shader packs as a vanilla
- * glowing entity so the pack lights it natively (ShaderGlow), plus a fallback emissive pass like BlightMob's fire
- * when tagging is unavailable ({@link GlowPasses}). Without shaders they are full-bright.
+ * Draws our own spell-particle look-alikes. Under a shader pack {@link GlowPasses} picks how they glow; without
+ * shaders they are simply full-bright.
  */
 public final class GlowParticleSystem {
     public static final GlowParticles PARTICLES = new GlowParticles();
@@ -80,7 +79,9 @@ public final class GlowParticleSystem {
 
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
-        Quaternionf rot = camera.rotation();
+        // Since 1.21 the camera rotation is turned half way round; QuadBuilder expects the older one. Without this the
+        // quads are mirrored.
+        Quaternionf rot = new Quaternionf(camera.rotation()).rotateY((float) Math.PI);
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         PoseStack.Pose pose = event.getPoseStack().last();
         Matrix4f matrix = pose.pose();
@@ -88,20 +89,25 @@ public final class GlowParticleSystem {
         PassDrawer drawer = new PassDrawer() {
             @Override
             public void drawBase() {
-                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), 1.0F);
+                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), 1.0F, 1.0F);
+            }
+
+            @Override
+            public void drawBlend(float alpha, float tint) {
+                drawPass(RenderType.entityTranslucent(TextureAtlas.LOCATION_PARTICLES), alpha, tint);
             }
 
             @Override
             public void drawEmissive(float alpha) {
-                drawPass(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_PARTICLES), alpha);
+                drawPass(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_PARTICLES), alpha, 1.0F);
             }
 
-            private void drawPass(RenderType type, float alpha) {
+            private void drawPass(RenderType type, float alpha, float tint) {
                 MultiBufferSource.BufferSource buffers = MultiBufferSource.immediate(BUFFER);
                 VertexConsumer consumer = buffers.getBuffer(type);
                 QuadBuilder.build(PARTICLES.pool(), partialTick, cam.x, cam.y, cam.z, rot.x(), rot.y(), rot.z(),
                         rot.w(), frameUv, alpha, (x, y, z, r, g, b, a, u, v) -> consumer.addVertex(matrix, x, y, z)
-                                .setColor(r, g, b, a)
+                                .setColor(r * tint, g * tint, b * tint, a)
                                 .setUv(u, v)
                                 .setOverlay(OverlayTexture.NO_OVERLAY)
                                 .setLight(LightTexture.FULL_BRIGHT)
@@ -109,7 +115,7 @@ public final class GlowParticleSystem {
                 buffers.endBatch();
             }
         };
-        GlowPasses.render(IrisCompat.isShaderPackInUse(), ClientConfig.shaderGlow(), ClientConfig.glowEnabled(),
-                ClientConfig.glowAlpha(), ShaderTagger.IRIS, drawer);
+        GlowPasses.render(IrisCompat.isShaderPackInUse(), IrisCompat.packName(), ClientConfig.strength(),
+                ClientConfig.fallbackAlpha(), ShaderTagger.IRIS, drawer);
     }
 }

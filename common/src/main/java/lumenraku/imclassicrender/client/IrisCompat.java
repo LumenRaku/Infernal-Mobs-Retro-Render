@@ -31,6 +31,31 @@ public final class IrisCompat {
         IrisCompat.renderStateClass = renderStateClass;
     }
 
+    private static String irisClass;
+    private static Method packName;
+
+    /** Sets the main Oculus/Iris class, which knows the name of the loaded shader pack. Null disables it. */
+    public static void useIrisClass(String className) {
+        irisClass = className;
+        packName = null;
+    }
+
+    /** File name of the loaded shader pack, or null when unknown. */
+    public static String packName() {
+        if (irisClass == null) {
+            return null;
+        }
+        try {
+            if (packName == null) {
+                packName = Class.forName(irisClass).getMethod("getCurrentPackName");
+            }
+            return (String) packName.invoke(null);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            irisClass = null;
+            return null;
+        }
+    }
+
     /** True while Oculus renders its shadow map; false when Oculus is absent or the call fails. */
     public static boolean isRenderingShadowPass() {
         resolve();

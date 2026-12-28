@@ -1,9 +1,8 @@
 package lumenraku.imclassicrender.client;
 
 /**
- * Chooses and runs the glow particle passes for one frame. The base pass always draws; with a shader pack it is
- * tagged as a vanilla glowing entity (ShaderGlow) so the pack lights it, which replaces the emissive overlay. When
- * tagging is unavailable or fails, the overlay supplies the glow as before. Without shaders all of this looks the same.
+ * Chooses and runs the glow particle passes for one frame. The plain base pass always draws; how the glow is added
+ * depends on what the active shader pack supports.
  */
 public final class GlowPasses {
     /** Overlay passes fainter than this are skipped. */
@@ -11,21 +10,34 @@ public final class GlowPasses {
 
     private GlowPasses() {}
 
-    public static void render(boolean shaderPackInUse, ShaderGlow.Mode mode, boolean glowEnabled, float glowAlpha,
+    /**
+     * @param strength      shader glow strength, 0 when it is off
+     * @param fallbackAlpha opacity of the emissive overlay used when the pack does not light the particles; 0 for none
+     */
+    public static void render(boolean shaderPackInUse, String packName, double strength, float fallbackAlpha,
                               ShaderTagger tagger, PassDrawer drawer) {
-        String borrowed = mode.entityPath();
-        int packId = shaderPackInUse && borrowed != null ? tagger.entityId("minecraft", borrowed) : -1;
-        ShaderGlow.Plan plan = ShaderGlow.plan(shaderPackInUse, packId, glowEnabled);
-        boolean overlay = plan.overlay();
-        if (plan.baseEntityId() >= 0) {
-            if (!tagger.withEntityId(plan.baseEntityId(), drawer::drawBase)) {
-                overlay = glowEnabled; // tagging failed this frame: keep the old glow
-            }
-        } else {
-            drawer.drawBase();
+        boolean glowing = shaderPackInUse && strength >= MIN_ALPHA
+                ? drawLit(packName, strength, tagger, drawer) : drawPlain(drawer);
+        if (shaderPackInUse && !glowing && fallbackAlpha >= MIN_ALPHA && !ShaderSourcePatch.noFallback(packName)) {
+            drawer.drawEmissive(fallbackAlpha);
         }
-        if (overlay && glowAlpha >= MIN_ALPHA) {
-            drawer.drawEmissive(glowAlpha);
+    }
+
+    /** Draws the particles; returns whether the shader pack lights them. */
+    private static boolean drawLit(String packName, double strength, ShaderTagger tagger, PassDrawer drawer) {
+        int ownId = ShaderSourcePatch.entityId(packName, strength);
+        if (ownId >= 0) {
+            return tagger.withEntityId(ownId, drawer::drawBase);
         }
+        if (GlowMix.supports(tagger.entityId("minecraft", "entity_flame"),
+                tagger.entityId("minecraft", "experience_orb"))) {
+            return GlowMix.of(strength).draw(tagger, drawer);
+        }
+        return drawPlain(drawer);
+    }
+
+    private static boolean drawPlain(PassDrawer drawer) {
+        drawer.drawBase();
+        return false;
     }
 }

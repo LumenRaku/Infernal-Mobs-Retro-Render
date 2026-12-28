@@ -11,10 +11,12 @@ public final class ConfigLayout {
     /**
      * @param x           left edge of every widget (and of the reset button)
      * @param title       title text y; the note is drawn at {@code note}
+     * @param strength    glow strength slider y
+     * @param fallback    fallback glow toggle y
      * @param buttonWidth width of the reset and done buttons
      * @param doneX       left edge of the done button
      */
-    public record Rows(int x, int title, int note, int shaderGlow, int glowToggle, int glowAlpha, int buttons,
+    public record Rows(int x, int title, int note, int shaderGlow, int strength, int fallback, int buttons,
                        int buttonWidth, int doneX) {}
 
     private ConfigLayout() {}
@@ -23,9 +25,10 @@ public final class ConfigLayout {
         int top = Math.max(8, (screenHeight - TOTAL_HEIGHT) / 2);
         int x = screenWidth / 2 - WIDTH / 2;
         int shaderGlow = top + 28;
-        int glowToggle = shaderGlow + GAP + 8;
+        int strength = shaderGlow + GAP;
+        int fallback = strength + GAP + 8;
         int buttonWidth = (WIDTH - 4) / 2;
-        return new Rows(x, top, top + 12, shaderGlow, glowToggle, glowToggle + GAP, glowToggle + GAP * 2 + 8,
+        return new Rows(x, top, top + 12, shaderGlow, strength, fallback, fallback + GAP + 8,
                 buttonWidth, x + WIDTH - buttonWidth);
     }
 }

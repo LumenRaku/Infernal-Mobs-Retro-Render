@@ -7,78 +7,80 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class GlowPassesTest {
+    private static final String BSL = "uniform int entityId;\nvoid main() {\n GetLighting(albedo.rgb, shadow);\n}\n";
     private final List<String> log = new ArrayList<>();
 
     private final PassDrawer drawer = new PassDrawer() {
         @Override public void drawBase() { log.add("base"); }
+        @Override public void drawBlend(float alpha, float tint) { log.add("blend"); }
         @Override public void drawEmissive(float alpha) { log.add("emissive:" + alpha); }
     };
 
-    /** Fake shader tagger: fixed pack id, fixed tagging result; always runs the draw. */
-    private final class FakeTagger implements ShaderTagger {
-        final int packId;
-        final boolean tagOk;
-        final List<String> lookups = new ArrayList<>();
+    /** Fake shader tagger: maps the Complementary ids or nothing; always runs the draw. */
+    private ShaderTagger tagger(boolean complementary, boolean tagOk) {
+        return new ShaderTagger() {
+            @Override public int entityId(String namespace, String path) {
+                return !complementary ? -1 : path.equals("entity_flame") ? 50088 : 50072;
+            }
 
-        FakeTagger(int packId, boolean tagOk) {
-            this.packId = packId;
-            this.tagOk = tagOk;
-        }
-
-        @Override public int entityId(String namespace, String path) {
-            lookups.add(namespace + ":" + path);
-            return packId;
-        }
-
-        @Override public boolean withEntityId(int id, Runnable draw) {
-            log.add("tag:" + id);
-            draw.run();
-            log.add("untag");
-            return tagOk;
-        }
+            @Override public boolean withEntityId(int id, Runnable draw) {
+                log.add("tag:" + id);
+                draw.run();
+                log.add("untag");
+                return tagOk;
+            }
+        };
     }
 
-    @Test void noShadersDrawsBaseAndEmissive() {
-        FakeTagger t = new FakeTagger(50072, true);
-        GlowPasses.render(false, ShaderGlow.Mode.SOFT, true, 0.5f, t, drawer);
-        assertEquals(List.of("base", "emissive:0.5"), log);
-        assertTrue(t.lookups.isEmpty());
+    private List<String> render(boolean shaders, String pack, double strength, ShaderTagger tagger) {
+        return render(shaders, pack, strength, (float) Math.min(1.0, strength), tagger);
     }
 
-    @Test void noShadersGlowOffDrawsBaseOnly() {
-        GlowPasses.render(false, ShaderGlow.Mode.SOFT, false, 1f, new FakeTagger(-1, false), drawer);
-        assertEquals(List.of("base"), log);
-    }
-
-    @Test void mappedPackTagsBaseWithoutEmissive() {
-        FakeTagger t = new FakeTagger(50072, true);
-        GlowPasses.render(true, ShaderGlow.Mode.SOFT, true, 1f, t, drawer);
-        assertEquals(List.of("minecraft:entity_flame"), t.lookups);
-        assertEquals(List.of("tag:50072", "base", "untag"), log);
-    }
-
-    @Test void taggingFailureFallsBackToEmissive() {
-        GlowPasses.render(true, ShaderGlow.Mode.STRONG, true, 1f, new FakeTagger(50088, false), drawer);
-        assertEquals(List.of("tag:50088", "base", "untag", "emissive:1.0"), log);
+    private List<String> render(boolean shaders, String pack, double strength, float fallback, ShaderTagger tagger) {
         log.clear();
-        GlowPasses.render(true, ShaderGlow.Mode.STRONG, false, 1f, new FakeTagger(50088, false), drawer);
-        assertEquals(List.of("tag:50088", "base", "untag"), log);
+        GlowPasses.render(shaders, pack, strength, fallback, tagger, drawer);
+        return List.copyOf(log);
     }
 
-    @Test void unmappedPackUsesEmissive() {
-        GlowPasses.render(true, ShaderGlow.Mode.SOFT, true, 0.75f, new FakeTagger(-1, true), drawer);
-        assertEquals(List.of("base", "emissive:0.75"), log);
+    @Test void noShadersOrNoStrengthDrawsBaseOnly() {
+        assertEquals(List.of("base"), render(false, null, 1.0, tagger(true, true)));
+        assertEquals(List.of("base"), render(true, "a.zip", 0.0, tagger(true, true)));
     }
 
-    @Test void modeOffSkipsLookup() {
-        FakeTagger t = new FakeTagger(50072, true);
-        GlowPasses.render(true, ShaderGlow.Mode.OFF, true, 1f, t, drawer);
-        assertTrue(t.lookups.isEmpty());
-        assertEquals(List.of("base", "emissive:1.0"), log);
+    @Test void patchedPackUsesOurId() {
+        ShaderSourcePatch.apply("glow-bsl.zip", "gbuffers_entities_translucent", BSL);
+        assertEquals(List.of("tag:20150", "base", "untag"), render(true, "glow-bsl.zip", 1.5, tagger(false, true)));
+        assertEquals(List.of("tag:20150", "base", "untag", "emissive:1.0"),
+                render(true, "glow-bsl.zip", 1.5, tagger(false, false)));
     }
 
-    @Test void negligibleAlphaSkipsEmissive() {
-        GlowPasses.render(false, ShaderGlow.Mode.SOFT, true, 0.003f, new FakeTagger(-1, false), drawer);
-        assertEquals(List.of("base"), log);
+    @Test void complementaryBlendsTwoBorrowedEntities() {
+        assertEquals(List.of("tag:50088", "base", "untag", "tag:50072", "blend", "untag"),
+                render(true, "c.zip", 1.0, tagger(true, true)));
+        assertEquals(List.of("tag:50088", "base", "untag", "emissive:1.0"),
+                render(true, "c.zip", 1.0, tagger(true, false)));
+    }
+
+    @Test void otherPacksUseTheFallbackAtTheChosenStrength() {
+        assertEquals(List.of("base", "emissive:0.5"), render(true, "o.zip", 0.5, tagger(false, true)));
+        assertEquals(List.of("base", "emissive:1.0"), render(true, "o.zip", 2.0, tagger(false, true)));
+    }
+
+    @Test void fallbackCanBeTurnedOff() {
+        assertEquals(List.of("base"), render(true, "o.zip", 1.0, 0.0F, tagger(false, true)));
+        assertEquals(List.of("tag:50088", "base", "untag"), render(true, "c.zip", 1.0, 0.0F, tagger(true, false)));
+        assertEquals(List.of("tag:50088", "base", "untag", "tag:50072", "blend", "untag"),
+                render(true, "c.zip", 1.0, 0.0F, tagger(true, true)));
+    }
+
+    @Test void fallbackWorksWhileShaderGlowIsOff() {
+        assertEquals(List.of("base", "emissive:1.0"), render(true, "o.zip", 0.0, 1.0F, tagger(false, true)));
+        assertEquals(List.of("base", "emissive:1.0"), render(true, "c.zip", 0.0, 1.0F, tagger(true, true)));
+        assertEquals(List.of("base"), render(false, null, 0.0, 1.0F, tagger(true, true)));
+        assertEquals(List.of("base"), render(true, "Sildurs.zip", 0.0, 1.0F, tagger(false, true)));
+    }
+
+    @Test void sildurGetsNoGlowAtAnyStrength() {
+        assertEquals(List.of("base"), render(true, "Sildur-s-Vibrant-Shaders.zip", 2.0, tagger(false, true)));
     }
 }

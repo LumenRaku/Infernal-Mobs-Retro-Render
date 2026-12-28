@@ -8,6 +8,20 @@ import org.junit.jupiter.api.Test;
 class IrisCompatTest {
     @AfterEach void resetInternalClasses() {
         IrisCompat.useInternalClasses(null, null, null);
+        IrisCompat.useIrisClass(null);
+    }
+
+    @Test void packNameComesFromTheGivenClass() {
+        assertNull(IrisCompat.packName());
+        IrisCompat.useIrisClass(StubIris.class.getName());
+        assertEquals("pack.zip", IrisCompat.packName());
+        IrisCompat.useIrisClass("no.such.Iris");
+        assertNull(IrisCompat.packName());
+    }
+
+    /** Same shape as the main Iris class. */
+    public static final class StubIris {
+        public static String getCurrentPackName() { return "pack.zip"; }
     }
 
     @Test void entityIdMissingWhenInternalClassesUnset() {

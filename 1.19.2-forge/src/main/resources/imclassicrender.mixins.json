@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "lumenraku.imclassicrender.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "imclassicrender.refmap.json",
+  "client": [
+    "BossHealthOverlayAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

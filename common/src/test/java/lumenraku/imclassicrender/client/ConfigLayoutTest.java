@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class ConfigLayoutTest {
     @Test void centeredOnNormalScreen() {
-        assertEquals(new ConfigLayout.Rows(60, 54, 66, 82, 112, 134, 164, 98, 162), ConfigLayout.of(320, 240));
+        assertEquals(new ConfigLayout.Rows(60, 54, 66, 82, 104, 134, 164, 98, 162), ConfigLayout.of(320, 240));
     }
 
     @Test void smallScreenClampsTop() {

@@ -27,6 +27,7 @@ public final class ClientSetup {
                 "net.coderbot.iris.block_rendering.BlockRenderingSettings",
                 "net.coderbot.iris.shaderpack.materialmap.NamespacedId",
                 "net.coderbot.iris.uniforms.CapturedRenderingState");
+        IrisCompat.useIrisClass("net.coderbot.iris.Iris");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         ModLoadingContext.get().registerExtensionPoint(ConfigGuiHandler.ConfigGuiFactory.class,
                 () -> new ConfigGuiHandler.ConfigGuiFactory((mc, parent) -> new ConfigScreen(parent)));

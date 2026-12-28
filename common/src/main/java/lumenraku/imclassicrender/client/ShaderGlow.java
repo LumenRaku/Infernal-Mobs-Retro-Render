@@ -1,42 +1,37 @@
 package lumenraku.imclassicrender.client;
 
-/**
- * Native shader-pack glow without touching the pack: while our base pass is written, the particles are tagged with
- * the entity id the pack's entity.properties gives to a vanilla glowing entity. Complementary (entityIPBR.glsl)
- * gives "entity_flame" emission 1.3 with colours unchanged and "experience_orb" emission 7.5 with colours squared.
- */
+/** Glow strength choices for the particles under a shader pack: fixed presets, or the player's own value. */
 public final class ShaderGlow {
     public enum Mode {
-        OFF(null), SOFT("entity_flame"), STRONG("experience_orb");
+        OFF(0.0), SOFT(0.5), NORMAL(1.0), STRONG(2.0), MANUAL(-1);
 
-        private final String entityPath;
+        private final double preset;
 
-        Mode(String entityPath) {
-            this.entityPath = entityPath;
+        Mode(double preset) {
+            this.preset = preset;
         }
 
-        /** Vanilla (minecraft:) entity id to borrow, or null for no tagging. */
-        public String entityPath() {
-            return entityPath;
+        /** Strength in use, 1.0 = 100%. Only MANUAL reads {@code manual}. */
+        public double strength(double manual) {
+            if (!adjustable()) {
+                return preset;
+            }
+            return Math.max(ConfigSchema.GLOW_STRENGTH_MIN, Math.min(ConfigSchema.GLOW_STRENGTH_MAX, manual));
+        }
+
+        /** Opacity of the fallback glow: follows the strength up to 100%, and is 100% while shader glow is OFF. */
+        public float fallbackAlpha(boolean enabled, double manual) {
+            if (!enabled) {
+                return 0.0F;
+            }
+            return this == OFF ? 1.0F : (float) Math.min(1.0, strength(manual));
+        }
+
+        /** Whether the strength slider can be moved in this mode. */
+        public boolean adjustable() {
+            return this == MANUAL;
         }
     }
-
-    /**
-     * @param baseEntityId shader entity id to tag the base pass with, or -1 for none
-     * @param overlay      whether to draw the separate emissive overlay pass
-     */
-    public record Plan(int baseEntityId, boolean overlay) {}
 
     private ShaderGlow() {}
-
-    /**
-     * Tag the base pass when a shader pack is active and maps the borrowed entity; the shader's own glow then
-     * replaces the emissive overlay, which only adds blur. Otherwise keep the overlay as before (config toggle).
-     */
-    public static Plan plan(boolean shaderPackInUse, int packEntityId, boolean glowEnabled) {
-        if (shaderPackInUse && packEntityId >= 0) {
-            return new Plan(packEntityId, false);
-        }
-        return new Plan(-1, glowEnabled);
-    }
 }

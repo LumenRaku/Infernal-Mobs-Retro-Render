@@ -3,11 +3,14 @@
   "imclassicrender.config.note": "Glow only shows with a shader pack",
   "key.imclassicrender.config": "Open Retro Render Settings",
   "key.categories.imclassicrender": "Infernal Mobs Retro Render",
-  "imclassicrender.config.glow": "Fallback Glow",
-  "imclassicrender.config.glowAlpha": "Glow Strength: %s",
+  "imclassicrender.config.strength": "Glow Strength: %s",
+  "imclassicrender.config.fallbackGlow": "Fallback Glow",
+  "imclassicrender.config.fallbackGlow.tooltip": "Experimental. Worth trying with shader packs that are not officially supported. It adds a simple glow that may look blurry or tinted.\n\nTurn it off if it causes rendering bugs.\n\nWith Complementary and BSL it works while Shader Glow is off, but their own glow looks better.",
   "imclassicrender.config.shaderGlow": "Shader Glow",
   "imclassicrender.config.shaderGlow.off": "Off",
   "imclassicrender.config.shaderGlow.soft": "Soft",
+  "imclassicrender.config.shaderGlow.normal": "Normal",
   "imclassicrender.config.shaderGlow.strong": "Strong",
+  "imclassicrender.config.shaderGlow.manual": "Manual",
   "imclassicrender.config.reset": "Reset to Defaults"
 }
